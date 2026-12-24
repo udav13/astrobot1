@@ -1,0 +1,6 @@
+aiogram>=3.10,<4
+pysweph==2.10.3.6
+timezonefinder
+httpx
+tzdata
+anthropic
