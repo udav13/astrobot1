@@ -10,6 +10,7 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import Message, ReplyKeyboardRemove
 
 import astro
+import forecast
 import limits
 import natal
 import reports
@@ -17,6 +18,9 @@ import stats
 
 # команда: (подпись кнопки, сколько людей, нужно ли время и город)
 KINDS = {
+    "1day": ("☀️ Прогноз на день", 1, True),
+    "1week": ("📆 Прогноз на неделю", 1, True),
+    "1month": ("🗓 Прогноз на месяц", 1, True),
     "portret_natal": ("🧠 Психологический портрет", 1, True),
     "karma": ("🔮 Кармические темы", 1, True),
     "money": ("💼 Карьера и деньги", 1, True),
@@ -29,6 +33,9 @@ KINDS = {
 
 # описания в сообщении /start и в меню команд Telegram
 DESCRIPTIONS = {
+    "1day": "Прогноз на сегодня",
+    "1week": "Прогноз на 7 дней",
+    "1month": "Прогноз на 30 дней по неделям",
     "portret_natal": "Натальная карта как «психологический портрет». Описание характера и потенциала",
     "karma": "Кармические и «эволюционные» темы",
     "money": "Карьера и предназначение",
@@ -52,6 +59,9 @@ def build(kind: str, people: list[dict]) -> list[str]:
     births = [astro.Birth(d, p["city"]["lat"], p["city"]["lon"], p["city"]["tz"], p["known"])
               for d, p in zip(dates, people)]
     charts = [natal.chart(b) for b in births]
+    periods = {"1day": forecast.one_day, "1week": forecast.one_week, "1month": forecast.one_month}
+    if kind in periods:
+        return periods[kind](charts[0])
     if kind == "love":
         return reports.love(*charts, *births)
     if kind == "health_life":
