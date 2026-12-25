@@ -12,9 +12,11 @@ from aiogram.types import BotCommand, KeyboardButton, Message, ReplyKeyboardMark
 from timezonefinder import TimezoneFinder
 
 import astro
+import baby
 import compat
 import extra
 import limits
+import partner
 import stats
 import texts
 
@@ -105,7 +107,8 @@ async def menu(message: Message, state: FSMContext):
     await state.clear()
     await message.answer("Привет! Что посчитать?\n/solar — прогноз по соляру на год\n"
                          "/dvoe — совместимость двух людей"
-                         + "".join(f"\n/{c} — {d}" for c, d in extra.DESCRIPTIONS.items()),
+                         + "".join(f"\n/{c} — {d}" for c, d in extra.DESCRIPTIONS.items())
+                         + "\n/baby — подбор имени ребёнка\n/partner — идеальный партнёр",
                          reply_markup=menu_keyboard())
     if note := limits.notice(message.from_user.id):
         await message.answer(note)
@@ -151,6 +154,16 @@ async def start_pair(message: Message, state: FSMContext):
 extra.register(dp, allowed=lambda message, state: allowed(message, state), keyboard=keyboard, menu_keyboard=lambda: menu_keyboard(),
                ask_city=lambda message: ask_city(message), split=lambda text: split(text),
                unknown=UNKNOWN)
+
+
+baby.register(dp, allowed=lambda message, state: allowed(message, state), keyboard=keyboard,
+              menu_keyboard=lambda: menu_keyboard(), ask_city=lambda message: ask_city(message),
+              split=lambda text: split(text), unknown=UNKNOWN)
+
+
+partner.register(dp, allowed=lambda message, state: allowed(message, state), keyboard=keyboard,
+                 menu_keyboard=lambda: menu_keyboard(), ask_city=lambda message: ask_city(message),
+                 split=lambda text: split(text), unknown=UNKNOWN)
 
 
 @dp.message(Pair.gender, F.text)
@@ -271,7 +284,7 @@ def make_birth(data: dict) -> astro.Birth:
 
 
 def menu_keyboard():
-    labels = [SOLAR, DVOE] + [label for label, _, _ in extra.KINDS.values()]
+    labels = [SOLAR, DVOE] + [label for label, _, _ in extra.KINDS.values()] + [baby.LABEL, partner.LABEL]
     return ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text=x) for x in labels[i:i + 2]]
                                          for i in range(0, len(labels), 2)], resize_keyboard=True)
 
@@ -338,7 +351,9 @@ async def main():
     await bot.set_my_commands([BotCommand(command="start", description="Меню"),
                                BotCommand(command="solar", description="Соляр на год"),
                                BotCommand(command="dvoe", description="Совместимость двоих")]
-                              + [BotCommand(command=c, description=d) for c, d in extra.DESCRIPTIONS.items()])
+                              + [BotCommand(command=c, description=d) for c, d in extra.DESCRIPTIONS.items()]
+                              + [BotCommand(command="baby", description="Подбор имени ребёнка"),
+                                 BotCommand(command="partner", description="Идеальный партнёр")])
     await dp.start_polling(bot)
 
 
