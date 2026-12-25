@@ -15,7 +15,9 @@ import astro
 import baby
 import compat
 import extra
+import icons
 import limits
+import menu as menu_view
 import partner
 import stats
 import texts
@@ -105,11 +107,10 @@ async def on_start(message: Message, state: FSMContext):
 @dp.message(Command("cancel"))
 async def menu(message: Message, state: FSMContext):
     await state.clear()
-    await message.answer("Привет! Что посчитать?\n/solar — прогноз по соляру на год\n"
-                         "/dvoe — совместимость двух людей"
-                         + "".join(f"\n/{c} — {d}" for c, d in extra.DESCRIPTIONS.items())
-                         + "\n/baby — подбор имени ребёнка\n/partner — идеальный партнёр",
-                         reply_markup=menu_keyboard())
+    # первое сообщение убирает старую клавиатуру внизу, второе показывает разделы
+    await message.answer("Привет! Здесь прогнозы, совместимость и расчёты для семьи.",
+                         reply_markup=ReplyKeyboardRemove())
+    await message.answer("Выберите раздел:", reply_markup=menu_keyboard())
     if note := limits.notice(message.from_user.id):
         await message.answer(note)
 
@@ -151,19 +152,23 @@ async def start_pair(message: Message, state: FSMContext):
 
 
 # до обработчиков состояний, чтобы команды работали посреди любого диалога
-extra.register(dp, allowed=lambda message, state: allowed(message, state), keyboard=keyboard, menu_keyboard=lambda: menu_keyboard(),
+# раньше обработчиков состояний, чтобы /icons работала посреди диалога
+icons.register(dp, menu_view.all_buttons)
+starters = extra.register(dp, allowed=lambda message, state: allowed(message, state), keyboard=keyboard, menu_keyboard=lambda: menu_keyboard(),
                ask_city=lambda message: ask_city(message), split=lambda text: split(text),
                unknown=UNKNOWN)
 
 
-baby.register(dp, allowed=lambda message, state: allowed(message, state), keyboard=keyboard,
+starters["baby"] = baby.register(dp, allowed=lambda message, state: allowed(message, state), keyboard=keyboard,
               menu_keyboard=lambda: menu_keyboard(), ask_city=lambda message: ask_city(message),
               split=lambda text: split(text), unknown=UNKNOWN)
 
 
-partner.register(dp, allowed=lambda message, state: allowed(message, state), keyboard=keyboard,
+starters["partner"] = partner.register(dp, allowed=lambda message, state: allowed(message, state), keyboard=keyboard,
                  menu_keyboard=lambda: menu_keyboard(), ask_city=lambda message: ask_city(message),
                  split=lambda text: split(text), unknown=UNKNOWN)
+starters |= {"solar": start_solar, "dvoe": start_pair}
+menu_view.register(dp, starters)
 
 
 @dp.message(Pair.gender, F.text)
@@ -284,9 +289,7 @@ def make_birth(data: dict) -> astro.Birth:
 
 
 def menu_keyboard():
-    labels = [SOLAR, DVOE] + [label for label, _, _ in extra.KINDS.values()] + [baby.LABEL, partner.LABEL]
-    return ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text=x) for x in labels[i:i + 2]]
-                                         for i in range(0, len(labels), 2)], resize_keyboard=True)
+    return menu_view.sections_keyboard()
 
 
 def split(text: str, limit: int = 3500):
@@ -348,6 +351,7 @@ async def main():
     if not token:
         raise SystemExit("Задайте переменную BOT_TOKEN (токен от @BotFather)")
     bot = Bot(token)
+    bot.session.middleware(icons.WithoutIconsOnError())
     await bot.set_my_commands([BotCommand(command="start", description="Меню"),
                                BotCommand(command="solar", description="Соляр на год"),
                                BotCommand(command="dvoe", description="Совместимость двоих")]

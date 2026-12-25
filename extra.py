@@ -88,6 +88,7 @@ def register(dp, *, allowed, keyboard, menu_keyboard, ask_city, split, unknown):
         await message.answer(KINDS[kind][0])
         await ask_date(message, state)
 
+    starters = {}
     for kind, (label, _, _) in KINDS.items():
         def make(kind):
             async def handler(message: Message, state: FSMContext):
@@ -95,6 +96,7 @@ def register(dp, *, allowed, keyboard, menu_keyboard, ask_city, split, unknown):
             return handler
         dp.message.register(make(kind), Command(kind))
         dp.message.register(make(kind), F.text == label)
+        starters[kind] = make(kind)
 
     async def finish_person(message: Message, state: FSMContext, person: dict):
         data = await state.get_data()
@@ -162,3 +164,5 @@ def register(dp, *, allowed, keyboard, menu_keyboard, ask_city, split, unknown):
         data = await state.get_data()
         await message.answer(f"Нашёл: {city['name']}")
         await finish_person(message, state, data["person"] | {"city": city})
+
+    return starters  # для кнопок меню

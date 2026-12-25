@@ -244,7 +244,7 @@ def register(dp, *, allowed, keyboard, menu_keyboard, ask_city, split, unknown):
         if ticket is None:
             return await message.answer(limits.notice(uid), reply_markup=menu_keyboard())
         try:
-            await message.answer("Ищу лучшие даты, это займёт немного времени…", reply_markup=menu_keyboard())
+            await message.answer("Ищу лучшие даты, это займёт немного времени…", reply_markup=ReplyKeyboardRemove())
             for page in await asyncio.to_thread(report, data):
                 for part in split(page):
                     await message.answer(part)
@@ -259,3 +259,5 @@ def register(dp, *, allowed, keyboard, menu_keyboard, ask_city, split, unknown):
             logging.exception("Не удалось записать расчёт в статистику")
         if note := limits.notice(uid):
             await message.answer(note)
+
+    return start  # для кнопки меню

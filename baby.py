@@ -299,7 +299,7 @@ def register(dp, *, allowed, keyboard, menu_keyboard, ask_city, split, unknown):
                 intro += "\nПол пока неизвестен, поэтому имена показаны без отчества и фамилии."
             if child["date"] > date.today():
                 intro += "\nДата предполагаемая: после рождения расчёт может измениться."
-            await message.answer(intro, reply_markup=menu_keyboard())
+            await message.answer(intro, reply_markup=ReplyKeyboardRemove())
             if message.text == "Да":
                 await message.answer(saints_page(child["date"], data["gender"]))
             for part in split(page(session, 0)):
@@ -332,3 +332,5 @@ def register(dp, *, allowed, keyboard, menu_keyboard, ask_city, split, unknown):
             await callback.message.answer(part)
         if markup := more_button(session["used"]):
             await callback.message.answer("Нужны ещё варианты?", reply_markup=markup)
+
+    return start  # для кнопки меню

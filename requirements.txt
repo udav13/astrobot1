@@ -1,4 +1,4 @@
-aiogram>=3.10,<4
+aiogram>=3.34,<4
 pysweph==2.10.3.6
 timezonefinder
 httpx
